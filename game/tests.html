@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>tests</title>
+  <style>
+    body { background: #111; color: #ddd; font: 15px/1.5 Consolas, monospace; padding: 16px; }
+    .ok { color: #7f7; } .bad { color: #f77; }
+  </style>
+</head>
+<body>
+  <pre id="out">running…</pre>
+
+  <script src="js/namespace.js"></script>
+  <script src="js/config/balance.js"></script>
+  <script src="js/config/obstacles.js"></script>
+  <script src="js/config/texts.js"></script>
+  <script src="js/core/core.js"></script>
+  <script src="js/game/player.js"></script>
+  <script src="js/rope/rope.js"></script>
+  <script src="js/timeline/timeline.js"></script>
+  <script src="js/timeline/validator.js"></script>
+  <script src="js/obstacles/registry.js"></script>
+  <script src="js/obstacles/falling.js"></script>
+  <script src="js/obstacles/multi.js"></script>
+  <script src="js/obstacles/fake.js"></script>
+  <script src="js/obstacles/speed.js"></script>
+  <script src="js/obstacles/consecutive.js"></script>
+  <script src="js/systems/collision.js"></script>
+  <script src="js/systems/difficulty.js"></script>
+  <script src="js/systems/score.js"></script>
+  <script src="js/systems/hitreason.js"></script>
+  <script src="js/systems/records.js"></script>
+  <script src="js/timeline/planner.js"></script>
+  <script src="js/game/simulation.js"></script>
+  <script src="js/game/bot.js"></script>
+  <script src="js/core/input.js"></script>
+  <script src="js/render/fx.js"></script>
+  <script src="js/render/renderer.js"></script>
+  <script src="js/audio/sound.js"></script>
+
+  <script src="tests/runner.js"></script>
+  <script src="tests/phase1.test.js"></script>
+  <script src="tests/phase2.test.js"></script>
+  <script src="tests/phase3.test.js"></script>
+  <script src="tests/phase4.test.js"></script>
+  <script src="tests/phase5.test.js"></script>
+  <script src="tests/humanbot.js"></script>
+  <script src="tests/phase6.test.js"></script>
+  <script>JR.Test.run();</script>
+</body>
+</html>

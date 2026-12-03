@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>줄넘기 러시</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="1280" height="720"></canvas>
+
+    <div id="hud" class="hidden">
+      <div class="bar">
+        <div class="left">
+          <div class="levelinfo"><span class="label">LEVEL</span><span class="level" data-hud="level">1</span></div>
+          <div class="hearts" data-hud="hearts"></div>
+        </div>
+        <div class="scorebox"><span class="score" data-hud="score">0</span></div>
+        <div class="right">
+          <div class="combo" data-hud="combobox"><span class="n" data-hud="combo">0</span><span class="label">COMBO</span><span class="mult" data-hud="mult">×1</span></div>
+          <div class="best" data-hud="bestbox"><span class="label">BEST</span><span data-hud="best">0</span></div>
+        </div>
+      </div>
+      <div class="progress"><div class="fill" data-hud="fill"></div></div>
+      <div class="chips" data-hud="chips"></div>
+    </div>
+
+    <div id="muted" class="muted hidden">소리 꺼짐 · M</div>
+
+    <div id="picks" class="picks">
+      <div class="head">이번 판 방해 요소</div>
+      <div class="cards"></div>
+    </div>
+
+    <div id="banner" class="banner">
+      <div class="no"></div>
+      <div class="name"></div>
+      <div class="desc"></div>
+    </div>
+
+    <div id="title" class="screen">
+      <h1>줄넘기 러시</h1>
+      <p class="controls"><kbd>←</kbd><kbd>→</kbd> 이동 &nbsp;&nbsp; <kbd>SPACE</kbd> 점프 &nbsp;&nbsp; <small class="mkey"><kbd>M</kbd> 소리</small></p>
+      <p class="sub">하트 3개 · 끝없이 빨라지는 줄 · 매 판 방해 요소 3개 무작위</p>
+      <button id="startBtn" type="button">SPACE로 시작</button>
+      <p id="myBest" class="mybest hidden"></p>
+      <div class="titlerank">
+        <h2>오늘의 TOP <span id="titleRankSize">5</span></h2>
+        <ol class="ranking" id="titleRank"></ol>
+      </div>
+      <p id="configError" class="error hidden"></p>
+      <button type="button" class="ghost small corner" data-newguest>새 손님</button>
+    </div>
+
+    <div id="end" class="screen hidden">
+      <div class="result">
+        <div class="rleft">
+          <h1>GAME OVER</h1>
+          <div class="bigscore"><span class="score" data-r="score">0</span><span class="grade" data-r="grade"></span></div>
+          <div class="badges">
+            <span class="newbest hidden" data-r="newbest">NEW BEST!</span>
+            <span class="rank hidden" data-r="rank"></span>
+          </div>
+          <div class="stats" data-r="stats"></div>
+          <div class="parts" data-r="parts"></div>
+          <div class="tip hidden" data-r="tip"><b>TIP</b><span data-r="tiptext"></span></div>
+        </div>
+        <div class="rright">
+          <div class="namebox hidden" data-r="namebox">
+            <span class="label">랭킹 이름</span><span class="name" data-r="name"></span>
+            <small>영문·숫자 3자 · Backspace 지우기</small>
+          </div>
+          <h2>오늘의 TOP 10</h2>
+          <ol class="ranking" data-r="ranking"></ol>
+        </div>
+      </div>
+      <div class="buttons">
+        <button id="retryBtn" type="button">SPACE 다시 하기</button>
+        <button id="homeBtn" type="button" class="ghost">ESC 처음으로</button>
+      </div>
+      <button type="button" class="ghost small corner" data-newguest>새 손님</button>
+    </div>
+  </div>
+
+  <!-- 순서 중요: 의존 대상이 먼저 -->
+  <script src="js/namespace.js"></script>
+  <script src="js/config/balance.js"></script>
+  <script src="js/config/obstacles.js"></script>
+  <script src="js/config/texts.js"></script>
+  <script src="js/core/core.js"></script>
+  <script src="js/core/input.js"></script>
+  <script src="js/game/player.js"></script>
+  <script src="js/rope/rope.js"></script>
+  <script src="js/timeline/timeline.js"></script>
+  <script src="js/timeline/validator.js"></script>
+  <script src="js/obstacles/registry.js"></script>
+  <script src="js/obstacles/falling.js"></script>
+  <script src="js/obstacles/multi.js"></script>
+  <script src="js/obstacles/fake.js"></script>
+  <script src="js/obstacles/speed.js"></script>
+  <script src="js/obstacles/consecutive.js"></script>
+  <script src="js/systems/collision.js"></script>
+  <script src="js/systems/difficulty.js"></script>
+  <script src="js/systems/score.js"></script>
+  <script src="js/systems/hitreason.js"></script>
+  <script src="js/systems/records.js"></script>
+  <script src="js/timeline/planner.js"></script>
+  <script src="js/game/simulation.js"></script>
+  <script src="js/game/bot.js"></script>
+  <script src="js/render/fx.js"></script>
+  <script src="js/render/renderer.js"></script>
+  <script src="js/audio/sound.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ui/result.js"></script>
+  <script src="js/game/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

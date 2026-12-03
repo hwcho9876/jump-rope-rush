@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>balance</title>
+  <style>
+    body { background: #111; color: #ddd; font: 14px/1.5 Consolas, monospace; padding: 16px; }
+  </style>
+</head>
+<body>
+  <pre id="out">running…</pre>
+
+  <script src="../js/namespace.js"></script>
+  <script src="../js/config/balance.js"></script>
+  <script src="../js/config/obstacles.js"></script>
+  <script src="../js/config/texts.js"></script>
+  <script src="../js/core/core.js"></script>
+  <script src="../js/game/player.js"></script>
+  <script src="../js/rope/rope.js"></script>
+  <script src="../js/timeline/timeline.js"></script>
+  <script src="../js/timeline/validator.js"></script>
+  <script src="../js/obstacles/registry.js"></script>
+  <script src="../js/obstacles/falling.js"></script>
+  <script src="../js/obstacles/multi.js"></script>
+  <script src="../js/obstacles/fake.js"></script>
+  <script src="../js/obstacles/speed.js"></script>
+  <script src="../js/obstacles/consecutive.js"></script>
+  <script src="../js/systems/collision.js"></script>
+  <script src="../js/systems/difficulty.js"></script>
+  <script src="../js/systems/score.js"></script>
+  <script src="../js/systems/hitreason.js"></script>
+  <script src="../js/timeline/planner.js"></script>
+  <script src="../js/game/simulation.js"></script>
+  <script src="humanbot.js"></script>
+  <script>
+  // 밸런싱 시뮬레이터: 실력별 손님 V명이 부스 시간 동안 반복 플레이 → 생존 시간·판 수·기록 경신·사망 원인·점수 분포
+  (function (JR) {
+    const q = new URLSearchParams(location.search);
+    const V = parseInt(q.get('v') || '40', 10);
+    const SLOT = 180, GAP = 6;  // 부스 3분, 판 사이 결과·재시작 약 6초
+    const profs = (q.get('prof') || 'novice,average,expert').split(',');
+    const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : NaN; };
+    const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
+    const out = [], json = {};
+    const t0 = performance.now();
+
+    profs.forEach((key) => {
+      const prof = JR.HUMAN_PROFILES[key];
+      const visitors = [];
+      for (let v = 0; v < V; v++) visitors.push(JR.simulateVisitor(JR.CONFIG, prof, 1000 + v, SLOT, GAP));
+      const all = [].concat.apply([], visitors);
+      const first = visitors.map((r) => r[0].t);
+      const byIdx = [];
+      visitors.forEach((r) => r.forEach((x, i) => { (byIdx[i] = byIdx[i] || []).push(x.t); }));
+      const broke = visitors.filter((r) => r.length > 1 && Math.max.apply(null, r.slice(1).map((x) => x.score)) > r[0].score).length;
+      const multi = visitors.filter((r) => r.length > 1).length;
+      const killers = {}, hits = {};
+      all.forEach((x) => {
+        if (x.killer) killers[x.killer] = (killers[x.killer] || 0) + 1;
+        x.reasons.forEach((r) => { hits[r] = (hits[r] || 0) + 1; });
+      });
+      const share = (o) => {
+        const n = Object.keys(o).reduce((a, k) => a + o[k], 0);
+        return Object.keys(o).sort((a, b) => o[b] - o[a]).map((k) => k + ' ' + Math.round(100 * o[k] / n) + '%').join(', ');
+      };
+      // 방해 요소별: 뽑힌 판에서 그 원인으로 맞은 평균 횟수
+      const obsKey = { falling: 'falling', multi: 'multi', fake: 'fake', speed: 'speed', consecutive: 'consec' };
+      const perObs = Object.keys(obsKey).map((k) => {
+        const rs = all.filter((x) => x.picks.indexOf(k) >= 0 && x.t > JR.CONFIG.game.levelDuration * (1 + x.picks.indexOf(k)) + 10);
+        const h = rs.reduce((a, x) => a + x.reasons.filter((r) => r === obsKey[k]).length, 0);
+        return k + ' ' + (rs.length ? (h / rs.length).toFixed(2) : '-');
+      }).join(', ');
+      const scores = all.map((x) => x.score);
+      const levels = all.map((x) => x.level);
+      json[key] = {
+        runsMedian: pct(visitors.map((r) => r.length), 0.5),
+        firstP50: pct(first, 0.5), firstP25: pct(first, 0.25), firstP75: pct(first, 0.75),
+        byRun: byIdx.slice(0, 6).map((a) => pct(a, 0.5)),
+        brokeRecord: multi ? broke / multi : 0,
+        survP50: pct(all.map((x) => x.t), 0.5), levelP50: pct(levels, 0.5),
+        scoreP25: pct(scores, 0.25), scoreP50: pct(scores, 0.5), scoreP90: pct(scores, 0.9), scoreMax: pct(scores, 1)
+      };
+      const j = json[key];
+      out.push('== ' + key + ' (' + prof.name + ', 손님 ' + V + '명) ==');
+      out.push('3분 동안 판 수(중앙값)   ' + j.runsMedian);
+      out.push('첫 판 생존 p25/p50/p75   ' + f1(j.firstP25) + ' / ' + f1(j.firstP50) + ' / ' + f1(j.firstP75) + 's');
+      out.push('판 순서별 생존(중앙값)   ' + j.byRun.map(f1).join(' → ') + 's');
+      out.push('기록 경신(2판 이상 중)   ' + Math.round(100 * j.brokeRecord) + '%');
+      out.push('전체 생존 p50 · 레벨 p50 ' + f1(j.survP50) + 's · Lv' + j.levelP50);
+      out.push('점수 p25/p50/p90/max     ' + [j.scoreP25, j.scoreP50, j.scoreP90, j.scoreMax].join(' / '));
+      out.push('마지막 피격 원인         ' + share(killers));
+      out.push('전체 피격 원인           ' + share(hits));
+      out.push('방해 요소별 판당 피격     ' + perObs);
+      out.push('');
+    });
+    out.push('elapsed ' + Math.round(performance.now() - t0) + 'ms');
+    document.getElementById('out').textContent = out.join('\n');
+    window.__balance = json;
+  })(window.JR);
+  </script>
+</body>
+</html>

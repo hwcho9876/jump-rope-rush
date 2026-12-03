@@ -1,0 +1,9 @@
+# 빌드 결과물(build.bat으로 다시 만듦) + 실행 시 생기는 Edge 프로필(랭킹 등 로컬 데이터)
+dist/
+
+# 개인 설정
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+Desktop.ini
