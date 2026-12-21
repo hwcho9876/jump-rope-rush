@@ -1,10 +1,5 @@
-// 다중 줄: 노란 메인 줄과 파란 줄이 반 바퀴 차이로 번갈아 바닥을 지난다.
-// 두 줄 모두 주기 2P로 천천히 돌고, 합친 박자는 지금 템포 P 그대로 → 점프 간격이 처음부터 끝까지 일정.
-// 시험 능력: 번갈아 오는 두 줄 읽기(어느 줄이 다음인지). 연속 줄(빠른 연타·×N)과 템포로 구분된다.
-//
-//   메인 ... t0 ─────────── t0+2P ─────────── t0+4P ... (마지막 = t0+2P·n)
-//   파랑          t0+P ─────────── t0+3P ─────────── ... (마지막 = t0+2P·n − P)
-//   파란 줄은 t0 직전 머리 위에 나타나고, 마지막 통과 뒤 머리 위로 올라간 순간(= 메인 마지막 통과) 사라짐
+// 다중 줄: 두 줄이 교대로 오지만 매 쌍의 파란 줄 통과 위상을 무작위로 바꾼다.
+// 가능한 경우 합친 평균 박자는 기본 주기의 절반. 불가능하면 체공 시간+지상 여유를 우선한다.
 (function (JR) {
   'use strict';
 
@@ -13,16 +8,23 @@
     kind: 'beat',
     build(ctx) {
       const m = ctx.cfg.obstacles.multi;
-      const beat = Math.max(ctx.P, ctx.sepMin);  // 합친 박자 = 평소 템포
-      const n = Math.round(JR.lerp(m.countMin, m.countMax, ctx.I)); // 파란 줄 통과 수
+      const maxGap = ctx.P * m.maxGapRatio;
+      const beat = Math.max(ctx.P / 2, ctx.sepMin + m.gapReserve);
+      // 앞·뒤 점프 모두 물리 하한 이상이고 기본 주기보다 짧아야 한다.
+      const jitter = Math.min(JR.lerp(m.jitterStart, m.jitterEnd, ctx.I),
+        beat - ctx.sepMin, maxGap - beat);
+      if (!(jitter > 0)) return null;
+      const n = Math.round(JR.lerp(m.countMin, m.countMax, ctx.I));
       const main = [], b = [];
       for (let k = 1; k <= n; k++) {
-        b.push(ctx.t0 + beat * (2 * k - 1));
+        // 매 회전마다 부호와 크기를 새로 추첨(시드 난수라 재현 가능).
+        // 0에 가까운 편차를 제외해 항상 눈에 띄는 엇박을 만든다.
+        const shift = (ctx.rng.next() < 0.5 ? -1 : 1) * jitter * (0.45 + 0.55 * ctx.rng.next());
+        b.push(ctx.t0 + beat * (2 * k - 1) + shift);
         main.push(ctx.t0 + beat * 2 * k);
       }
-      const startTime = ctx.t0;  // 파란 줄이 머리 위에서 출발(메인은 바닥)
-      // 바로 앞 청크도 다중 줄(쉬는 회전 0)이면: 이전 파란 줄이 머리 위에서 사라지는 그 순간·자리에서
-      // 새 파란 줄이 이어 돈다 → 예고·페이드 없이 한 줄처럼 보임(두 줄 겹침 방지)
+      const startTime = ctx.t0;
+      const endTime = main[main.length - 1];
       const cont = !!(ctx.prev && ctx.prev.key === 'multi' && Math.abs(ctx.prev.end - ctx.t0) < 1e-9);
       const preview = cont ? 0 : m.previewTime;
       return {
@@ -35,8 +37,9 @@
         extras: [{
           style: 'multi', solid: true,
           startTime: startTime,
-          visibleFrom: startTime - preview,  // 잠깐 머리 위에 떠서 예고
-          visibleTo: b[b.length - 1] + beat, // 머리 위로 올라간 순간(메인 마지막 통과) 사라짐
+          visibleFrom: startTime - preview,
+          visibleTo: endTime,
+          endTime: endTime, // 마지막 파란 줄 통과 후 이 시각에 머리 위로 복귀
           fadeIn: !cont,
           passes: b
         }]

@@ -27,7 +27,7 @@
   // ---------- 검증기 ----------
   T.add('validator: 박자 간격은 0(동시) 또는 ≥ sepMin만 허용', () => {
     const v = new V(JR.CONFIG), s = v.sepMin;
-    T.near(s, 0.65, 1e-9);
+    T.near(s, 0.58, 1e-9);
     T.ok(v.checkBeats(0, [s, 2 * s]), '딱 sepMin');
     T.ok(v.checkBeats(0, [1, 1, 2]), '동시(한 번에)');
     T.ok(!v.checkBeats(0, [s - 0.01]), 'sepMin 미만');
@@ -61,7 +61,7 @@
         T.eq(r.log.hits.length, 0, 'seed ' + seed + ' 피격: ' + hitText(r.log.hits));
         const appear = key === 'falling' ? r.log.volleys.map((v) => v.t) : r.log.planned.map((p) => p.from);
         T.ok(appear.length >= 5, 'seed ' + seed + ' 등장 ' + appear.length + '회');
-        T.ok(Math.min.apply(null, appear) >= 20 + JR.CONFIG.game.levelGrace - 1e-9, '첫 등장 ' + Math.min.apply(null, appear).toFixed(2));
+        T.ok(Math.min.apply(null, appear) >= JR.CONFIG.game.levelDuration + JR.CONFIG.game.levelGrace - 1e-9, '첫 등장 ' + Math.min.apply(null, appear).toFixed(2));
         T.eq(r.sim.planner.stats.rejected, 0, '검증 거부');
       });
     });
@@ -80,7 +80,7 @@
     }));
   });
 
-  T.add('grace: 레벨 업 직후 1.5초 안에는 새 방해 요소가 시작되지 않음', () => {
+  T.add('grace: 레벨 업 직후 보호 시간 안에는 새 방해 요소가 시작되지 않음', () => {
     const r = play({ seed: 5, picks: ['multi', 'fake', 'falling'] }, 240);
     const g = JR.CONFIG.game.levelGrace, L = JR.CONFIG.game.levelDuration;
     const inGrace = (t) => { const s = Math.floor(t / L) * L; return s > 0 && t - s < g; };
@@ -98,6 +98,26 @@
   });
 
   // ---------- 다중 줄 ----------
+  T.add('multi: 다양한 주기·강도·시드에서 반 주기 목표와 물리적 하한 보장', () => {
+    const cfg = JR.CONFIG, m = cfg.obstacles.multi, sep = new V(cfg).sepMin;
+    const mod = JR.Obstacles.get('multi');
+    const sig = (P, I, seed) => {
+      const c = mod.build({ t0: 30, P: P, I: I, rng: new JR.Rng(seed), cfg: cfg, sepMin: sep });
+      T.ok(c, '청크 생성');
+      const seq = [30].concat(c.main, c.extras[0].passes).sort((a,b) => a-b);
+      T.ok(new V(cfg).checkBeats(-Infinity, seq), '최소 점프 간격');
+      const target = Math.max(P / 2, sep + m.gapReserve);
+      const gaps = seq.slice(1).map((t,i) => t-seq[i]);
+      gaps.forEach(g => T.ok(g >= sep-1e-9 && g < P, '안전 엇박'));
+      T.near((seq[seq.length-1]-seq[0])/gaps.length, target, 1e-9);
+      return JSON.stringify(gaps);
+    };
+    for (const P of [0.7, 0.8, 1, 1.26, 1.5, 1.8]) for (const I of [0, 0.5, 1]) {
+      for (let seed=0; seed<100; seed++) T.eq(sig(P,I,seed),sig(P,I,seed));
+      T.ok(sig(P,I,1) !== sig(P,I,2), '시드별 엇박 변화');
+    }
+  });
+
   // 다중 줄 청크마다: 파란 줄 + 그 구간 메인 통과 + 직전·직후 메인 통과
   function multiChunks(seed, maxT) {
     const sim = new JR.Simulation(T.config(), { seed: seed, picks: ['multi'] });
@@ -126,7 +146,7 @@
     };
   }
 
-  T.add('multi: 두 줄이 번갈아 오고 점프 간격은 처음부터 사라질 때까지 일정(동시 통과 없음)', () => {
+  T.add('multi: 빠른 무작위 엇박, 물리적 하한·기본 주기 상한 지킴', () => {
     const d = new JR.DifficultyManager(JR.CONFIG, ['multi']);
     let maxN = 0;
     [1, 2, 3].forEach((seed) => {
@@ -136,15 +156,21 @@
       T.ok(Math.abs(r.sim.stats.clears - r.sim.stats.jumps) <= 1, '줄 하나에 점프 하나(끝 순간 공중 1개 차이 허용)');
       r.chunks.forEach((c, ci) => {
         const tag = 'seed ' + seed + ' #' + ci + ' ';
-        const beat = d.ropePeriodAt(c.t0);
+        const P = d.ropePeriodAt(c.t0), cfg = JR.CONFIG, m = cfg.obstacles.multi;
+        const sep = new V(cfg).sepMin, beat = Math.max(P / 2, sep + m.gapReserve);
         T.eq(c.main.length, c.b.length, tag + '메인·파랑 같은 수');
         maxN = Math.max(maxN, c.b.length);
-        // 메인(t0) → 파랑 → 메인 → 파랑 … → 메인: 교대, 간격 전부 beat
+        // 메인(t0) → 파랑 → 메인 → 파랑 … → 메인: 교대, 개별 간격은 엇박
         const seq = [c.t0];
         for (let i = 0; i < c.b.length; i++) { seq.push(c.b[i]); seq.push(c.main[i]); }
-        for (let i = 1; i < seq.length; i++) T.near(seq[i] - seq[i - 1], beat, 1e-9, tag + 'gap ' + i);
-        T.near(beat, c.t0 - c.prev, 0.02, tag + '들어갈 때 템포 그대로');
-        T.near(c.next - seq[seq.length - 1], d.ropePeriodAt(seq[seq.length - 1]), 1e-9, tag + '나올 때 템포 그대로');
+        const gaps = seq.slice(1).map((t, i) => t - seq[i]);
+        gaps.forEach((g, i) => {
+          T.ok(g >= sep - 1e-9 && g <= P * m.maxGapRatio + 1e-9, tag + 'gap ' + i + ': ' + g);
+          T.ok(Math.abs(g - beat) > 0.001, tag + '정박 금지');
+        });
+        T.ok(new Set(gaps.map((g) => Math.round(g * 10000))).size > 2, tag + '매 회전 엇박 변화');
+        for (let i = 0; i < gaps.length; i += 2) T.near(gaps[i] + gaps[i+1], 2 * beat, 1e-9, tag + '한 회전 평균');
+        T.ok(c.t0 - c.prev >= sep - 1e-9 && c.next - seq[seq.length - 1] >= sep - 1e-9, tag + '전환 안전');
         // 파란 줄: 머리 위에서 나타나 머리 위에서 사라짐(사라질 때 메인과 안 겹침)
         const rope = c.rope, rc = JR.CONFIG.rope, head = JR.CONFIG.view.groundY - JR.CONFIG.player.height;
         T.near(rope.visibleTo, c.main[c.main.length - 1], 1e-9, tag + '메인 마지막 통과 때 사라짐');
@@ -182,7 +208,7 @@
     T.ok(conts > 0, '이어 돌기 ' + conts);
   });
 
-  T.add('multi: 첫 등장 = 가장 짧은 패턴, 파란 줄은 메인보다 반 박자 늦게 시작', () => {
+  T.add('multi: 첫 등장 = 가장 짧은 패턴, 파란 줄은 메인 사이 엇박', () => {
     const r = multiChunks(1, 60);
     const c = r.chunks[0];
     T.eq(c.b.length, JR.CONFIG.obstacles.multi.countMin);
@@ -238,7 +264,8 @@
     const warns = marks.filter((m) => m.style === 'consecWarn');
     T.ok(warns.length >= 3, 'burst ' + warns.length);
     warns.forEach((w) => {
-      const burst = marks.filter((m) => m.style === 'consec' && m.from >= w.to - 1e-9 && m.from < w.to + w.count * 1.0);
+      const burst = marks.slice(marks.indexOf(w) + 1, marks.indexOf(w) + 1 + w.count);
+      T.ok(burst.every((m) => m.style === 'consec'), '연속 구간');
       T.eq(burst.length, w.count, '횟수');
       const lens = burst.map((m) => Math.round((m.to - m.from) * 1e6));
       T.ok(lens.every((l) => l === lens[0]), '간격 일정');
@@ -248,17 +275,18 @@
     T.eq(warns[0].count, JR.CONFIG.obstacles.consecutive.countMin, '첫 등장 = 가장 쉬운 ×3');
   });
 
-  T.add('구분: 다중 줄 = 두 줄·평소 템포 / 연속 줄 = 한 줄·×N·평소보다 빠른 연타', () => {
+  T.add('구분: 다중 줄 = 두 줄·무작위 엇박 / 연속 줄 = 한 줄·×N·일정한 연타', () => {
     const d = new JR.DifficultyManager(JR.CONFIG, []);
     const m = multiChunks(1, 60).chunks[0];
     const c = play({ seed: 1, picks: ['consecutive'] }, 45);
     const w = c.sim.rope.marks.find((x) => x.style === 'consecWarn');
-    const cp = c.sim.rope.marks.filter((x) => x.style === 'consec' && x.from >= w.to - 1e-9 && x.from < w.to + w.count); // 첫 묶음
+    const cp = c.sim.rope.marks.slice(c.sim.rope.marks.indexOf(w) + 1, c.sim.rope.marks.indexOf(w) + 1 + w.count); // 첫 묶음
     T.ok(m.rope.id.indexOf('multi') === 0, '다중: 추가 줄');
-    T.near(m.b[0] - m.t0, d.ropePeriodAt(m.t0), 1e-9, '다중: 간격 = 평소 템포');
+    T.ok(m.b[0] - m.t0 < d.ropePeriodAt(m.t0), '다중: 더 빠름');
+    T.ok(Math.abs((m.b[0] - m.t0) - (m.main[0] - m.b[0])) > 0.01, '다중: 엇박');
     T.ok(!c.sim.timeline.events.some((e) => e.ropeId && e.ropeId !== 'main'), '연속: 줄 하나');
     const iv = cp[0].to - cp[0].from;
-    T.ok(iv < d.ropePeriodAt(w.from) - 0.1, '연속: 평소보다 빠름 ' + iv.toFixed(3) + ' vs ' + d.ropePeriodAt(w.from).toFixed(3));
+    T.ok(iv < d.ropePeriodAt(w.from) - 0.05, '연속: 평소보다 빠름 ' + iv.toFixed(3) + ' vs ' + d.ropePeriodAt(w.from).toFixed(3));
     cp.forEach((x) => T.near(x.to - x.from, iv, 1e-9, '연속: 간격 일정'));
   });
 

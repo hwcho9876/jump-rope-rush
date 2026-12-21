@@ -41,6 +41,16 @@
       return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, len || 3);
     }
 
+    // 학번은 문자열로 유지(앞의 0도 보존). 이전 랭킹의 이름은 그대로 둔다.
+    static cleanStudentId(s, len) {
+      return String(s == null ? '' : s).replace(/[^0-9]/g, '').slice(0, len || 4);
+    }
+
+    static validStudentId(s, len) {
+      const n = len || 4;
+      return typeof s === 'string' && s.length === n && Records.cleanStudentId(s, n) === s;
+    }
+
     key(date) { return PREFIX + Records.dateKey(date); }
 
     list(date) {

@@ -39,21 +39,27 @@
       const d = this.sim.difficulty;
       const P = d.ropePeriodAt(t0);
 
-      // 레벨 업 직후 grace 구간과 겹치지 않게(추가 줄은 t0보다 최대 1초 먼저 보일 수 있음)
-      const clear = !d.inGrace(t0 - 1) && !d.inGrace(t0) && !d.inGrace(t0 + P);
+      // 레벨 업 직후 보호 구간과 실제 장애물 예고 시각을 각각 검사한다.
+      const clear = !d.inGrace(t0);
       if (this.sinceObstacle >= this.nextGap && clear) {
-        const key = this.choose(t0 + P);
+        const key = this.choose(t0);
         if (key) {
           const mod = JR.Obstacles.get(key);
           const I = this.seen[key] ? d.obstacleIntensity(key, t0) : 0; // 첫 등장은 항상 쉬운 패턴
           // 쉬는 회전 없이 이어지면 직전 청크 정보를 넘김(다중 줄 이어 돌기용)
           const prev = this.sinceObstacle === 0 ? this.lastChunk : null;
           const chunk = mod.build({ t0: t0, P: P, I: I, rng: this.sim.rng, cfg: this.cfg, sepMin: this.validator.sepMin, prev: prev });
-          if (chunk && this.validator.checkBeats(this.lastRequired, this.requiredOf(chunk))) {
-            this.apply(key, chunk);
-            return;
-          }
-          this.stats.rejected++;
+          if (chunk) {
+            const start = chunk.start !== undefined ? chunk.start : chunk.main[0];
+            // 예고가 실제로 보이기 시작하는 시각에도 레벨 보호 구간을 지킨다.
+            if (!d.inGrace(start) && start >= d.unlockTime(key) + this.cfg.game.levelGrace - 1e-9) {
+              if (this.validator.checkBeats(this.lastRequired, this.requiredOf(chunk))) {
+                this.apply(key, chunk);
+                return;
+              }
+              this.stats.rejected++;
+            }
+          } else this.stats.rejected++;
         }
       }
       this.addMain(Math.max(t0 + P, this.lastRequired + this.validator.sepMin));
@@ -95,7 +101,7 @@
       (chunk.extras || []).forEach((x) => {
         const id = key + '#' + (++this.extraSeq);
         const rope = new JR.Rope(id, {
-          startTime: x.startTime, style: x.style, solid: x.solid,
+          startTime: x.startTime, endTime: x.endTime, style: x.style, solid: x.solid,
           visibleFrom: x.visibleFrom, visibleTo: x.visibleTo, fadeIn: x.fadeIn
         });
         ropes.push(rope);

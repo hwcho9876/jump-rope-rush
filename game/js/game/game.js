@@ -28,7 +28,9 @@
       this.sim = null;
       this.bot = null;
       this.sessionBest = 0;   // 지금 손님의 최고 점수
-      this.entry = null;      // 방금 랭킹에 들어간 기록 {id, name}
+      this.entry = null;      // 방금 랭킹에 들어간 기록 {id}
+      this.studentId = '';   // 현재 손님의 확정된 학번(재도전 시 유지)
+      this.runStudentId = ''; // 이번 판 시작 시 확정된 학번
 
       // 마우스는 UI 버튼에만
       const btn = (el, fn) => {
@@ -40,8 +42,11 @@
       btn(dom.homeBtn, () => { if (this.state === 'ended') this.toTitle(); });
       dom.newGuestBtns.forEach((b) => btn(b, () => this.newGuest()));
 
+      dom.studentId.maxLength = this.cfg.records.nameLength;
+      dom.studentId.addEventListener('input', () => this.syncStudentInput());
       dom.titleRankSize.textContent = this.cfg.records.titleRankSize;
-      this.refreshTitle();
+      this.syncStudentInput();
+      dom.studentId.focus();
       this.refreshMute();
     }
 
@@ -56,10 +61,32 @@
       this.dom.end.classList.toggle('hidden', s !== 'ended');
       this.hud.show(s === 'playing' || s === 'dying');
       if (s !== 'playing') { this.banner.hide(); this.picks.hide(); }
-      if (s !== 'ended') this.input.textHandler = null;
+      this.input.textHandler = null; // 결과 화면에서는 이름을 편집하지 않는다.
+    }
+
+    syncStudentInput() {
+      const field = this.dom.studentId, n = this.cfg.records.nameLength;
+      const value = JR.Records.cleanStudentId(field.value, n);
+      if (field.value !== value) field.value = value;
+      const valid = JR.Records.validStudentId(value, n);
+      this.dom.startBtn.disabled = !valid;
+      this.refreshTitle();
+      return valid;
     }
 
     start() {
+      if (this.state === 'title') {
+        if (!this.syncStudentInput()) { this.dom.studentId.focus(); return false; }
+        const id = this.dom.studentId.value;
+        // 다른 학생의 세션 BEST가 섞이지 않도록 변경 시 초기화한다.
+        if (id !== this.studentId) { this.sessionBest = 0; this.entry = null; }
+        this.studentId = id;
+      } else if (this.state !== 'ended') return false;
+      if (!JR.Records.validStudentId(this.studentId, this.cfg.records.nameLength)) {
+        this.toTitle(true); return false;
+      }
+      this.runStudentId = this.studentId;
+      this.dom.studentId.blur();
       const seed = this.opts.seed !== undefined ? this.opts.seed : (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
       this.sim = new JR.Simulation(this.cfg, { seed: seed, picks: this.opts.picks });
       this.hud.bind(this.sim, this.sessionBest);
@@ -75,6 +102,7 @@
       this.entry = null;
       this.setState('playing');
       this.picks.show(this.sim);
+      return true;
     }
 
     onGameOver(e) {
@@ -83,12 +111,12 @@
       this.sessionBest = Math.max(this.sessionBest, r.score);
 
       // 기록은 바로 저장, 화면은 마지막 피격 연출 뒤에
-      const added = this.records.add({ name: '???', score: r.score, t: e.t, level: e.level, grade: r.grade.name });
-      this.entry = added.rank ? { id: added.id, name: '' } : null;
+      const added = this.records.add({ name: this.runStudentId, score: r.score, t: e.t, level: e.level, grade: r.grade.name });
+      this.entry = added.rank ? { id: added.id } : null;
       this.pending = {
         result: r, t: e.t, level: e.level, stats: e.stats,
         reason: JR.mainReason(this.sim.hitReasons),
-        newBest: newBest, rank: added.rank, id: added.id
+        newBest: newBest, rank: added.rank, id: added.id, studentId: this.runStudentId
       };
       this.setState('dying');
     }
@@ -98,37 +126,36 @@
       d.list = this.records.list();
       this.setState('ended');
       this.result.show(d);
-      if (this.entry) this.input.textHandler = (ch) => this.onNameKey(ch);
     }
 
-    onNameKey(ch) {
-      const en = this.entry, max = this.cfg.records.nameLength;
-      this.idleTime = 0;
-      this.sound.play('type');
-      if (ch === 'Backspace') en.name = en.name.slice(0, -1);
-      else if (en.name.length < max) en.name = JR.Records.cleanName(en.name + ch, max);
-      this.records.rename(en.id, en.name || '???');
-      this.result.setName(en.name);
-      this.result.renderRanking(this.records.list());
+    resetGuest() {
+      this.sessionBest = 0;
+      this.studentId = '';
+      this.runStudentId = '';
+      this.entry = null;
+      this.dom.studentId.value = '';
     }
 
     newGuest() {
-      this.sessionBest = 0;
-      if (this.state === 'ended') this.toTitle();
-      else this.refreshTitle();
+      if (this.state === 'ended' || this.state === 'title') this.toTitle(true);
     }
 
     refreshTitle() {
-      JR.renderRanking(this.dom.titleRank, this.records.list(), this.cfg.records.titleRankSize, this.entry && this.entry.id);
+      const sameStudent = this.studentId !== '' && this.dom.studentId.value === this.studentId;
+      JR.renderRanking(this.dom.titleRank, this.records.list(), this.cfg.records.titleRankSize, sameStudent && this.entry ? this.entry.id : null);
       const mb = this.dom.myBest;
-      mb.classList.toggle('hidden', !(this.sessionBest > 0));
+      mb.classList.toggle('hidden', !sameStudent || !(this.sessionBest > 0));
       mb.textContent = '내 최고 ' + JR.formatScore(this.sessionBest);
     }
 
-    toTitle() {
+    toTitle(clearGuest) {
       this.sim = null;
+      this.pending = null;
+      if (clearGuest) this.resetGuest();
       this.setState('title');
-      this.refreshTitle();
+      this.input.clearQueued();
+      this.syncStudentInput();
+      this.dom.studentId.focus();
     }
 
     frame(frameDt) {
@@ -157,7 +184,7 @@
       } else if (this.state === 'ended') {
         if (act.back) this.toTitle();
         else if (act.confirm && this.stateTime >= this.cfg.game.endInputLock) this.start(); // 바로 재도전
-        else if (this.idleTime >= this.cfg.records.resultIdleTime) this.toTitle();         // 손님이 떠남
+        else if (this.idleTime >= this.cfg.records.resultIdleTime) this.toTitle(true);     // 손님이 떠남: 학번 제거
       }
 
       const live = this.state === 'playing' || this.state === 'dying';

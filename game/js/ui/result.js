@@ -1,4 +1,4 @@
-// 결과 화면(점수·등급·통계·팁·이름 입력·오늘 랭킹) + 타이틀 랭킹 공용 렌더.
+// 결과 화면(점수·등급·통계·팁·학번·오늘 랭킹) + 타이틀 랭킹 공용 렌더.
 (function (JR) {
   'use strict';
 
@@ -29,11 +29,11 @@
       this.el = {
         score: q('score'), grade: q('grade'), newbest: q('newbest'), rank: q('rank'),
         stats: q('stats'), parts: q('parts'), tip: q('tip'), tipText: q('tiptext'),
-        namebox: q('namebox'), name: q('name'), ranking: q('ranking')
+        student: q('student'), ranking: q('ranking')
       };
     }
 
-    // d = {result, t, level, stats, reason, newBest, rank, list, id}
+    // d = {result, t, level, stats, reason, newBest, rank, list, id, studentId}
     show(d) {
       const r = d.result, el = this.el;
       el.score.textContent = num(r.score);
@@ -54,21 +54,10 @@
       el.tip.classList.toggle('hidden', !tip);
       el.tipText.textContent = tip || '';
 
-      el.namebox.classList.toggle('hidden', !d.rank);
-      this.setName('');
+      el.student.textContent = d.studentId;
       this.list = d.list;
       this.id = d.id;
       this.renderRanking();
-    }
-
-    setName(name) {
-      const n = this.cfg.records.nameLength;
-      let h = '';
-      for (let i = 0; i < n; i++) {
-        const ch = name[i];
-        h += '<span class="' + (ch ? 'ch' : (i === name.length ? 'ch cur' : 'ch empty')) + '">' + (ch ? esc(ch) : '_') + '</span>';
-      }
-      this.el.name.innerHTML = h;
     }
 
     renderRanking(list) {

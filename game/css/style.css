@@ -204,6 +204,22 @@ html, body {
 .ranking li.me .rk { color: #111; }
 
 /* 타이틀 추가 */
+#title { gap: 22px; }
+.startrow { display: flex; align-items: flex-end; gap: 18px; }
+.studentfield { display: flex; flex-direction: column; gap: 6px; }
+.studentfield span { font-size: 19px; font-weight: bold; color: #fff; }
+#studentId {
+  box-sizing: border-box; width: 220px; height: 68px; padding: 4px 12px;
+  border-radius: 14px; border: 2px solid #9f92d5;
+  background: rgba(10, 6, 30, 0.9); color: #fff;
+  font: 900 38px "Malgun Gothic", sans-serif; font-variant-numeric: tabular-nums;
+  text-align: center; letter-spacing: 6px; outline: none; user-select: text;
+}
+#studentId:focus { border-color: #ffd93d; box-shadow: 0 0 0 3px rgba(255, 217, 61, .22); }
+#studentId::placeholder { color: rgba(255, 255, 255, .32); }
+#title #startBtn { min-height: 68px; padding: 10px 28px; font-size: 28px; }
+.screen button:disabled, .screen button:disabled:hover { opacity: .45; cursor: not-allowed; background: #06d6a0; }
+
 .mybest { margin: -10px 0 0; font-size: 24px; color: #ff5dd8; font-weight: bold; }
 .titlerank { width: 420px; padding: 10px 16px 12px; border-radius: 16px; background: rgba(10, 6, 30, 0.7); }
 .titlerank h2, .result h2 { margin: 0 0 6px; font-size: 22px; color: #ffd93d; text-align: center; }
@@ -247,21 +263,13 @@ html, body {
   display: flex; gap: 12px; align-items: baseline;
 }
 .result .tip b { color: #06d6a0; }
-.namebox {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
-  margin-bottom: 14px; padding: 10px 16px;
-  border-radius: 12px; background: rgba(255, 217, 61, 0.15); border: 2px solid #ffd93d;
+.studentbadge {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px; padding: 8px 16px;
+  border-radius: 12px; background: rgba(255, 217, 61, 0.12); border: 2px solid #ffd93d;
+  font-size: 20px;
 }
-.namebox .label { font-size: 20px; font-weight: bold; }
-.namebox .name { display: flex; gap: 6px; }
-.namebox .ch {
-  width: 40px; text-align: center;
-  font-size: 36px; font-weight: 900;
-  border-bottom: 4px solid #fff;
-}
-.namebox .ch.empty { opacity: 0.3; }
-.namebox .ch.cur { color: transparent; border-color: #ffd93d; animation: blink 0.8s steps(2) infinite; }
-.namebox small { width: 100%; font-size: 15px; opacity: 0.75; }
+.studentbadge b { color: #ffd93d; font-size: 30px; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
 
 /* 타이틀 */
 .screen {

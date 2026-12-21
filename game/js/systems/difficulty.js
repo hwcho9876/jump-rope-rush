@@ -38,7 +38,8 @@
     // 줄 1회전 시간: 시간이 갈수록 minPeriod에 점점 가까워짐(끝없이 빨라지지 않음)
     ropePeriodAt(t) {
       const r = this.cfg.rope;
-      return r.minPeriod + (r.startPeriod - r.minPeriod) * Math.exp(-Math.max(0, t) / r.speedUpTime);
+      // 레벨 진행률에 따라 연속 보간: 레벨당 남은 주기 차이에 같은 비율을 적용.
+      return r.minPeriod + (r.startPeriod - r.minPeriod) * Math.pow(1 - r.levelSpeedGain, Math.max(0, t) / this.levelDuration);
     }
     // 기획서의 ropeRotationSpeed(초당 회전 수)
     ropeSpeedAt(t) { return 1 / this.ropePeriodAt(t); }
@@ -92,7 +93,8 @@
     const physMin = pc.airTime + rc.minGroundTime;
     if (rc.minPeriod < physMin) err.push('minPeriod(' + rc.minPeriod + ') < 체공+최소지상(' + physMin + ')');
     if (rc.startPeriod < rc.minPeriod) err.push('startPeriod < minPeriod');
-    if (!(rc.speedUpTime > 0)) err.push('speedUpTime > 0 필요');
+    if (!(rc.levelSpeedGain > 0 && rc.levelSpeedGain < 1)) err.push('levelSpeedGain은 0~1 사이');
+    if (!(rc.minGroundTime >= 0)) err.push('minGroundTime ≥ 0 필요');
     rc.warmupPeriods.forEach((p, i) => { if (p < rc.minPeriod) err.push('warmupPeriods[' + i + '] < minPeriod'); });
 
     // 이동 범위 끝에서도 점프로 넘을 수 있는 줄 높이인지
@@ -107,6 +109,8 @@
     const sep = physMin;
     if (!(o.multi.countMin >= 1 && o.multi.countMax >= o.multi.countMin)) err.push('multi.countMin ≥ 1, countMax ≥ countMin 필요');
     if (!(o.multi.previewTime >= 0)) err.push('multi.previewTime ≥ 0 필요');
+    if (!(o.multi.jitterStart > 0 && o.multi.jitterEnd >= o.multi.jitterStart)) err.push('multi.jitterStart > 0, jitterEnd ≥ jitterStart 필요');
+    if (!(o.multi.gapReserve > 0 && o.multi.maxGapRatio > 0 && o.multi.maxGapRatio < 1 && rc.minPeriod * o.multi.maxGapRatio > sep + o.multi.gapReserve)) err.push('multi: 기본 최단 주기 안에 엇박 여유 필요');
     if (o.speed.minPeriod < sep - 1e-9) err.push('speed.minPeriod < 연속 점프 최소 간격');
     if (o.consecutive.intervalEnd < sep - 1e-9) err.push('consecutive.intervalEnd < 연속 점프 최소 간격');
     if (o.fake.lead >= pc.airTime) err.push('fake.lead는 체공 시간보다 짧아야 함');

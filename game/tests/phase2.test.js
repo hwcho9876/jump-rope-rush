@@ -57,27 +57,27 @@
   });
 
   // ---------- 레벨·등장 ----------
-  T.add('level: 20초마다 +1 (19.99→1, 20→2, 100→6, 무한)', () => {
+  T.add('level: 10초마다 +1 (9.99→1, 10→2, 100→11, 무한)', () => {
     const d = new JR.DifficultyManager(JR.CONFIG, ['a', 'b', 'c']);
     T.eq(d.levelAt(0), 1);
-    T.eq(d.levelAt(19.99), 1);
-    T.eq(d.levelAt(20), 2);
-    T.eq(d.levelAt(100), 6);
-    T.eq(d.levelAt(1000), 51);
+    T.eq(d.levelAt(9.99), 1);
+    T.eq(d.levelAt(10), 2);
+    T.eq(d.levelAt(100), 11);
+    T.eq(d.levelAt(1000), 101);
   });
 
   T.add('unlock: 고른 순서대로 Lv2·Lv3·Lv4에 하나씩 등장, 강도 0→1', () => {
     const d = new JR.DifficultyManager(JR.CONFIG, ['fake', 'multi', 'falling']);
-    T.eq(d.activeObstacles(19.9).length, 0, 'Lv1 기본 줄만');
-    T.eq(d.activeObstacles(20).join(), 'fake');
-    T.eq(d.activeObstacles(40).join(), 'fake,multi');
-    T.eq(d.activeObstacles(60).join(), 'fake,multi,falling');
+    T.eq(d.activeObstacles(9.9).length, 0, 'Lv1 기본 줄만');
+    T.eq(d.activeObstacles(10).join(), 'fake');
+    T.eq(d.activeObstacles(20).join(), 'fake,multi');
+    T.eq(d.activeObstacles(30).join(), 'fake,multi,falling');
     T.ok(!d.isActive('speed', 999), '안 뽑힌 건 영원히 비활성');
+    T.eq(d.obstacleIntensity('fake', 5), 0);
     T.eq(d.obstacleIntensity('fake', 10), 0);
-    T.eq(d.obstacleIntensity('fake', 20), 0);
-    T.ok(d.obstacleIntensity('fake', 80) > 0.6, '60초 뒤 강해짐');
+    T.ok(d.obstacleIntensity('fake', 30) > 0.6, '20초 뒤 강해짐');
     let prev = -1;
-    for (let t = 20; t < 400; t += 1) { const v = d.obstacleIntensity('fake', t); T.ok(v >= prev && v < 1, 't=' + t); prev = v; }
+    for (let t = 10; t < 400; t += 1) { const v = d.obstacleIntensity('fake', t); T.ok(v >= prev && v < 1, 't=' + t); prev = v; }
     T.eq(d.unlockAtLevel(3), 'multi');
     T.eq(d.unlockAtLevel(5), null);
   });
@@ -85,9 +85,9 @@
   T.add('unlock: 레벨 업 직후 grace(레벨 1 제외)', () => {
     const d = new JR.DifficultyManager(JR.CONFIG, ['a', 'b', 'c']);
     T.ok(!d.inGrace(0.5), 'Lv1');
-    T.ok(d.inGrace(20.5), 'Lv2 초반');
-    T.ok(!d.inGrace(21.6), 'Lv2 grace 이후');
-    T.ok(d.inGrace(200.3), 'Lv11 초반');
+    T.ok(d.inGrace(10.5), 'Lv2 초반');
+    T.ok(!d.inGrace(10.8), 'Lv2 grace 이후');
+    T.ok(d.inGrace(100.3), 'Lv11 초반');
   });
 
   // ---------- 줄 속도 ----------
@@ -97,12 +97,16 @@
     let prev = Infinity;
     for (let t = 0; t <= 900; t += 0.05) {
       const p = d.ropePeriodAt(t);
-      T.ok(p < prev || t === 0, 't=' + t.toFixed(2) + ' 안 빨라짐');
-      T.ok(p > c.rope.minPeriod, 'min 이하');
+      T.ok(p <= prev, 't=' + t.toFixed(2) + ' 느려짐');
+      T.ok(p >= c.rope.minPeriod, 'min 이하');
       T.ok(prev === Infinity || prev - p < 0.01, '급변');
       prev = p;
     }
-    T.ok(d.ropePeriodAt(600) - c.rope.minPeriod < 0.01, '10분 뒤 거의 최고 속도');
+    T.ok(d.ropePeriodAt(80) - c.rope.minPeriod < 0.01, '80초 뒤 거의 최고 속도');
+    const L = c.game.levelDuration, r = c.rope;
+    for (let i = 1; i <= 5; i++) {
+      T.near((d.ropePeriodAt(i * L) - r.minPeriod) / (d.ropePeriodAt((i - 1) * L) - r.minPeriod), 1 - r.levelSpeedGain, 1e-9, '레벨당 가속');
+    }
     T.near(d.ropeSpeedAt(30), 1 / d.ropePeriodAt(30), 1e-12, 'speed = 1/period');
   });
 
@@ -115,10 +119,10 @@
     const sim = new JR.Simulation(T.config(), { picks: ['speed', 'fake', 'consecutive'] });
     const ev = [];
     sim.bus.on('levelUp', (e) => ev.push(e));
-    run(sim, new JR.Bot(sim, { wander: true }), 100.01);
+    run(sim, new JR.Bot(sim, { wander: true }), 50.01);
     T.eq(ev.map((e) => e.level).join(), '1,2,3,4,5,6');
     T.eq(ev.map((e) => (e.unlock ? e.unlock.key : '-')).join(), '-,speed,fake,consecutive,-,-');
-    ev.forEach((e) => T.near(e.t, Math.max((e.level - 1) * 20, 1 / 120), 1 / 120 + 1e-9, 'Lv' + e.level));
+    ev.forEach((e) => T.near(e.t, Math.max((e.level - 1) * JR.CONFIG.game.levelDuration, 1 / 120), 1 / 120 + 1e-9, 'Lv' + e.level));
   });
 
   T.add('HP: 가만히 있으면 3번 맞고 GAME OVER, 무적 중 피격은 HP 안 깎임', () => {
@@ -153,7 +157,7 @@
     run(sim, new JR.Bot(sim, { wander: true }), 600);
     T.ok(!sim.finished, '안 끝남');
     T.eq(sim.stats.hits, 0);
-    T.eq(sim.level, 31);
+    T.eq(sim.level, 61);
     const p = sim.rope.passes, n = p.length;
     T.ok(p[n - 1] - p[n - 2] < 0.76, '막판 주기=' + (p[n - 1] - p[n - 2]).toFixed(3));
     T.ok(sim.timeline.events.length < 200, '이벤트 큐가 계속 쌓이지 않음(' + sim.timeline.events.length + ')');

@@ -51,24 +51,24 @@
   });
 
   // 부스 목표(모델 기준). 값이 바뀌어 목표를 벗어나면 여기서 걸림
-  T.add('balance: 처음 하는 사람 — 첫 판 20~50초, 3분에 3판 이상, 70% 이상 기록 경신', () => {
+  T.add('balance: 처음 하는 사람 — 첫 판 15~40초, 3분에 3판 이상, 70% 이상 기록 경신', () => {
     const vis = Array.from({ length: 30 }, (_, i) => JR.simulateVisitor(JR.CONFIG, JR.HUMAN_PROFILES.novice, 1000 + i, 180, 6));
     const f = pct(vis.map((r) => r[0].t), 0.5);
-    T.ok(f >= 20 && f <= 50, '첫 판 ' + f.toFixed(1));
+    T.ok(f >= 15 && f <= 40, '첫 판 ' + f.toFixed(1));
     T.ok(pct(vis.map((r) => r.length), 0.5) >= 3, '판 수');
     const multi = vis.filter((r) => r.length > 1);
     const broke = multi.filter((r) => Math.max.apply(null, r.slice(1).map((x) => x.score)) > r[0].score).length;
     T.ok(broke / multi.length >= 0.7, '경신 ' + broke + '/' + multi.length);
   });
 
-  T.add('balance: 보통 사람 — 첫 판 45~110초, 방해 요소별 판당 피격 차이 3배 이내', () => {
+  T.add('balance: 보통 사람 — 첫 판 30~85초, 방해 요소별 판당 피격 차이 3배 이내', () => {
     const vis = Array.from({ length: 30 }, (_, i) => JR.simulateVisitor(JR.CONFIG, JR.HUMAN_PROFILES.average, 2000 + i, 180, 6));
     const f = pct(vis.map((r) => r[0].t), 0.5);
-    T.ok(f >= 45 && f <= 110, '첫 판 ' + f.toFixed(1));
+    T.ok(f >= 30 && f <= 85, '첫 판 ' + f.toFixed(1));
     const all = [].concat.apply([], vis);
     const rk = { falling: 'falling', multi: 'multi', fake: 'fake', speed: 'speed', consecutive: 'consec' };
     const rates = KEYS.filter((k) => k !== 'falling').map((k) => {
-      const rs = all.filter((x) => x.picks.indexOf(k) >= 0 && x.t > 20 * (2 + x.picks.indexOf(k)));
+      const rs = all.filter((x) => x.picks.indexOf(k) >= 0 && x.t > JR.CONFIG.game.levelDuration * (2 + x.picks.indexOf(k)));
       return rs.reduce((a, x) => a + x.reasons.filter((r) => r === rk[k]).length, 0) / Math.max(1, rs.length);
     });
     T.ok(Math.max.apply(null, rates) <= 3 * Math.min.apply(null, rates) + 0.05, rates.map((r) => r.toFixed(2)).join(','));

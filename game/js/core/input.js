@@ -25,8 +25,21 @@
 
     onDown(e) {
       const c = e.code;
-      if (BLOCK[c]) e.preventDefault();
       if (this.onAnyKey) this.onAnyKey();
+      // 학번 입력창은 브라우저의 텍스트 편집(붙여넣기·Backspace·방향키)을 그대로 사용한다.
+      // SPACE/ENTER만 게임 시작 신호로 변환하고, 이동/점프 입력으로는 전달하지 않는다.
+      if (e.target && e.target.id === 'studentId') {
+        if (e.isComposing) return;
+        if (CONFIRM[c] && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          e.preventDefault();
+          if (!e.repeat) this.actions.confirm = true;
+        } else if (c === 'KeyM' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          e.preventDefault();
+          if (!e.repeat) this.actions.mute = true;
+        }
+        return;
+      }
+      if (BLOCK[c]) e.preventDefault();
       if (this.textHandler) {
         let ch = null;
         if (/^Key[A-Z]$/.test(c)) ch = c.slice(3);

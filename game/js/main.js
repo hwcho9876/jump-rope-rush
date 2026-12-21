@@ -25,7 +25,7 @@
   const game = new JR.Game({
     canvas: $('game'), hud: $('hud'), banner: $('banner'), picks: $('picks'),
     title: $('title'), end: $('end'),
-    startBtn: $('startBtn'), retryBtn: $('retryBtn'), homeBtn: $('homeBtn'),
+    startBtn: $('startBtn'), studentId: $('studentId'), retryBtn: $('retryBtn'), homeBtn: $('homeBtn'),
     titleRank: $('titleRank'), titleRankSize: $('titleRankSize'), myBest: $('myBest'), muted: $('muted'),
     newGuestBtns: Array.prototype.slice.call(document.querySelectorAll('[data-newguest]'))
   }, {
@@ -46,7 +46,11 @@
   }
   document.addEventListener('visibilitychange', () => { last = null; });
 
-  if (params.has('autostart')) game.start();
+  if (params.has('autostart')) {
+    // 봇 데모는 저장되지 않는 테스트 학번으로 자동 시작한다. 일반 플레이는 학번 필수.
+    if (params.has('bot')) game.dom.studentId.value = '0000';
+    game.start();
+  }
   // 디버그: ?autostart&bot&skip=초 → 해당 시각까지 즉시 진행(스크린샷 확인용)
   const skip = parseFloat(params.get('skip'));
   if (game.sim && skip > 0) {

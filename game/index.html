@@ -42,7 +42,13 @@
       <h1>줄넘기 러시</h1>
       <p class="controls"><kbd>←</kbd><kbd>→</kbd> 이동 &nbsp;&nbsp; <kbd>SPACE</kbd> 점프 &nbsp;&nbsp; <small class="mkey"><kbd>M</kbd> 소리</small></p>
       <p class="sub">하트 3개 · 끝없이 빨라지는 줄 · 매 판 방해 요소 3개 무작위</p>
-      <button id="startBtn" type="button">SPACE로 시작</button>
+      <div class="startrow">
+        <label class="studentfield" for="studentId">
+          <span>학번 (숫자 4자리)</span>
+          <input id="studentId" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0000" autocomplete="off" spellcheck="false" aria-label="학번 숫자 4자리">
+        </label>
+        <button id="startBtn" type="button" disabled>SPACE / ENTER 시작</button>
+      </div>
       <p id="myBest" class="mybest hidden"></p>
       <div class="titlerank">
         <h2>오늘의 TOP <span id="titleRankSize">5</span></h2>
@@ -66,10 +72,7 @@
           <div class="tip hidden" data-r="tip"><b>TIP</b><span data-r="tiptext"></span></div>
         </div>
         <div class="rright">
-          <div class="namebox hidden" data-r="namebox">
-            <span class="label">랭킹 이름</span><span class="name" data-r="name"></span>
-            <small>영문·숫자 3자 · Backspace 지우기</small>
-          </div>
+          <div class="studentbadge"><span>학번</span><b data-r="student"></b></div>
           <h2>오늘의 TOP 10</h2>
           <ol class="ranking" data-r="ranking"></ol>
         </div>

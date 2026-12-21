@@ -12,11 +12,11 @@
     // 무한 모드: 시간 제한 없음, HP 0이면 종료
     game: {
       hp: 3,
-      levelDuration: 20,        // 레벨 업 간격
+      levelDuration: 10,        // 레벨 업 간격
       obstaclePickCount: 3,     // 판 시작 시 무작위로 고르는 방해 요소 수
       unlockLevels: [2, 3, 4],  // k번째로 고른 방해 요소가 처음 나오는 레벨
-      levelGrace: 1.5,          // 레벨 업 직후 새 장애물 금지 시간
-      overtimeLevel: 8,         // 이 레벨(140초)부터 OVERTIME: 방해 요소가 쉬지 않고 이어짐(부스 회전용)
+      levelGrace: 0.75,          // 레벨 업 직후 새 장애물 금지 시간
+      overtimeLevel: 6,         // 이 레벨(50초)부터 OVERTIME: 방해 요소가 쉬지 않고 이어짐(부스 회전용)
       bannerTime: 1.8,          // 레벨 안내 표시 시간
       picksTime: 2.8,           // 시작 시 "이번 판 방해 요소" 표시 시간
       endInputLock: 0.8         // 게임 오버 직후 입력 무시(연타로 넘어가기 방지)
@@ -50,8 +50,8 @@
       warmupPeriods: [1.8, 1.6, 1.4], // 처음 몇 회전은 느리게
       startPeriod: 1.2,             // 준비 회전 이후 회전 주기
       minPeriod: 0.7,               // 최대 속도 제한(회전 주기 하한)
-      speedUpTime: 75,              // 주기 = min + (start-min)·e^(-t/이 값). 작을수록 빨리 빨라짐
-      minGroundTime: 0.15,          // 검증용: 착지 후 다음 점프까지 최소 지상 시간
+      levelSpeedGain: 0.42,        // 레벨당 최대 속도까지 남은 주기 차이 42% 감소(연속 가속)
+      minGroundTime: 0.08,          // 검증용: 착지 후 다음 점프까지 최소 지상 시간
       judgeWindow: 0.04,            // 통과 시각 ± 판정창
       nearMissMargin: 22,           // 이보다 적게 여유를 두고 넘으면 Near Miss
       lookahead: 3.0,               // 미리 생성해 두는 시간
@@ -88,7 +88,7 @@
     records: {
       rankSize: 10,         // 오늘 랭킹 인원
       titleRankSize: 5,     // 타이틀에 보이는 인원
-      nameLength: 3,
+      nameLength: 4,         // 학번 숫자 4자리
       resultIdleTime: 20    // 결과 화면에서 입력 없으면 타이틀로(초)
     },
 

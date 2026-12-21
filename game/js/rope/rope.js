@@ -34,6 +34,7 @@
       this.id = id;
       this.passes = [];     // 발밑 통과 시각(오름차순)
       this.startTime = opts.startTime || 0;
+      this.endTime = opts.endTime; // 지정된 추가 줄은 이 시각에 머리 위로 복귀
       this.style = opts.style || 'normal';
       this.solid = opts.solid !== false;
       this.visibleFrom = opts.visibleFrom !== undefined ? opts.visibleFrom : -Infinity;
@@ -78,6 +79,7 @@
       }
       let period;
       if (k + 1 < p.length) period = p[k + 1] - p[k];
+      else if (this.endTime !== undefined && this.endTime > p[k]) period = 2 * (this.endTime - p[k]);
       else if (k > 0) period = p[k] - p[k - 1];
       else period = 2 * (p[0] - this.startTime); // 통과 1번뿐: 머리 위→바닥이 반 바퀴
       const a = TAU * (t - p[k]) / period;
